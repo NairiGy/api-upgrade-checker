@@ -4,6 +4,8 @@
 
 The command compares a current and proposed OpenAPI 3.1 document against a directory of saved JSON request fixtures. Its scope is the behavior of the supported request contract for those examples. The report exposes changed operations without matching fixtures.
 
+The static browser demo runs the same checker on the bundled Orders examples. It lets reviewers switch between the original and repaired fixtures, inspect individual requests, and see the coverage gap in both scenarios.
+
 ```mermaid
 flowchart TD
     SPECS["Current + proposed OpenAPI specs"] --> LOAD["Load specs and resolve local references"]

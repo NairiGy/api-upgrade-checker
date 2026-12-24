@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Try API Upgrade Checker on an OpenAPI change and see which saved requests break."
+    />
+    <title>API Upgrade Checker – Orders Demo</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="intro">
+        <p class="eyebrow">Orders API demo</p>
+        <h1>API Upgrade Checker</h1>
+        <p>See which saved requests break when the Orders API changes.</p>
+      </header>
+
+      <noscript
+        ><p class="error">
+          Enable JavaScript to run the checker in your browser.
+        </p></noscript
+      >
+      <p class="error" id="demo-error" role="alert" hidden></p>
+
+      <section id="workspace" aria-labelledby="impact-heading" hidden>
+        <div class="toolbar">
+          <div>
+            <h2 id="impact-heading">Upgrade impact</h2>
+            <p class="run-status" id="run-status" aria-live="polite"></p>
+          </div>
+          <div
+            class="segmented"
+            role="group"
+            aria-label="Client request scenario"
+          >
+            <button type="button" id="before" aria-pressed="true">
+              Before client fixes
+            </button>
+            <button type="button" id="after" aria-pressed="false">
+              After client fixes
+            </button>
+          </div>
+        </div>
+
+        <dl class="metrics">
+          <div>
+            <dt>Regressions</dt>
+            <dd id="regression-count"></dd>
+          </div>
+          <div>
+            <dt>Fixtures checked</dt>
+            <dd id="fixture-count"></dd>
+          </div>
+          <div>
+            <dt>Coverage gaps</dt>
+            <dd id="coverage-count"></dd>
+          </div>
+        </dl>
+
+        <aside class="notice" aria-labelledby="coverage-heading">
+          <h3 id="coverage-heading">Coverage gap</h3>
+          <ul id="coverage-list"></ul>
+        </aside>
+
+        <div class="results">
+          <section
+            class="panel request-panel"
+            aria-labelledby="requests-heading"
+          >
+            <h3 id="requests-heading">Saved requests</h3>
+            <ul id="request-list"></ul>
+          </section>
+
+          <section
+            class="panel details"
+            id="fixture-detail"
+            aria-labelledby="fixture-name"
+          >
+            <div class="detail-title">
+              <div>
+                <h3 id="fixture-name"></h3>
+                <code id="fixture-endpoint"></code>
+              </div>
+              <span class="badge" id="fixture-outcome"></span>
+            </div>
+            <div class="evaluations" aria-live="polite">
+              <div class="evaluation" id="current-result">
+                <h4>Current contract</h4>
+                <strong class="evaluation-status"></strong>
+                <p class="evaluation-reason"></p>
+              </div>
+              <div class="evaluation" id="proposed-result">
+                <h4>Proposed contract</h4>
+                <strong class="evaluation-status"></strong>
+                <p class="evaluation-reason"></p>
+              </div>
+            </div>
+            <h4 class="body-label">Request body</h4>
+            <pre id="fixture-body" tabindex="0" aria-label="Request body"></pre>
+          </section>
+        </div>
+      </section>
+
+      <footer>
+        <a href="https://github.com/NairiGy/api-upgrade-checker"
+          >Source on GitHub</a
+        >
+        <a href="./third-party-notices.txt">Third-party notices</a>
+      </footer>
+    </main>
+  </body>
+</html>

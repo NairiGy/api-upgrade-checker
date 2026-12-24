@@ -4,6 +4,8 @@
 
 Find saved client requests that pass your current OpenAPI contract and fail a proposed upgrade. Each finding names the endpoint, fixture, and validation reason.
 
+**[Try the browser demo](https://nairigy.github.io/api-upgrade-checker/)** to inspect an Orders API upgrade, then switch to repaired requests and compare the results. It runs the same checker as the CLI using bundled sample contracts and fixtures.
+
 ## Try it in a minute
 
 ### On GitHub
@@ -13,6 +15,10 @@ Open the repository’s **Actions** tab, choose **Check**, and open the **verify
 ### Locally
 
 Use Node 22 or newer and npm.
+
+To build the browser demo, run `npm ci` and `npm run demo:build`. Open `dist/web-demo/index.html` in your browser.
+
+To run the CLI examples:
 
 ```sh
 npm ci
