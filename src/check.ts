@@ -39,10 +39,10 @@ function classify(current: Evaluation, proposed: Evaluation): Outcome {
 }
 
 async function parseFixture(folder: string, name: string): Promise<Fixture> {
-  const data = asRecord(
-    JSON.parse(await readFile(join(folder, name), "utf8")) as unknown,
-    name,
+  const parsed: unknown = JSON.parse(
+    await readFile(join(folder, name), "utf8"),
   );
+  const data = asRecord(parsed, name);
   if (typeof data.method !== "string" || !/^[A-Za-z]+$/u.test(data.method)) {
     throw new Error("method must be an HTTP method");
   }
@@ -75,24 +75,22 @@ function coverageFindings(
   ]);
   const findings: string[] = [];
   for (const key of [...keys].sort()) {
+    if (covered.has(key)) {
+      continue;
+    }
     const before = current.operations.get(key);
     const after = proposed.operations.get(key);
     const a = before === undefined ? "absent" : bodySignature(before.body);
     const b = after === undefined ? "absent" : bodySignature(after.body);
     if (a === undefined || b === undefined) {
-      if (!covered.has(key)) {
-        findings.push(
-          "Coverage not assessed: " +
-            key +
-            " uses an unsupported body contract",
-        );
-      }
+      findings.push(
+        "Coverage not assessed: " + key + " uses an unsupported body contract",
+      );
     }
     if (
-      (before === undefined ||
-        after === undefined ||
-        (a !== undefined && b !== undefined && a !== b)) &&
-      !covered.has(key)
+      before === undefined ||
+      after === undefined ||
+      (a !== undefined && b !== undefined && a !== b)
     ) {
       const change =
         before === undefined

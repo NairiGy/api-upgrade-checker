@@ -44,6 +44,85 @@ test("treats a null paths object as incomplete instead of removing operations", 
   assert.doesNotMatch(result.report, /Broken by upgrade/);
 });
 
+test("treats an OpenAPI document without paths, components, or webhooks as incomplete", async (t) => {
+  const current = contract({ "/orders": post() });
+  const incomplete = { openapi: current.openapi, info };
+  const result = await run(t, current, incomplete, {
+    order: fixture("/orders"),
+  });
+  assert.equal(result.status, 2, result.report);
+  assert.match(
+    result.report,
+    /Check incomplete:.*must contain paths, components, or webhooks/,
+  );
+  assert.doesNotMatch(result.report, /Broken by upgrade/);
+});
+
+test("rejects malformed OpenAPI root metadata before comparing operations", async (t) => {
+  const current = contract({ "/orders": post() });
+  const incomplete = { ...contract({}), info: { title: "Test API" } };
+  const result = await run(t, current, incomplete, {
+    order: fixture("/orders"),
+  });
+  assert.equal(result.status, 2, result.report);
+  assert.match(
+    result.report,
+    /Check incomplete:.*info\.title and info\.version must be strings/,
+  );
+  assert.doesNotMatch(result.report, /Broken by upgrade/);
+});
+
+test("allows a components-only OpenAPI document and reports removed operations", async (t) => {
+  const current = contract({ "/orders": post() });
+  const proposed = { openapi: current.openapi, info, components: {} };
+  const result = await run(t, current, proposed, { order: fixture("/orders") });
+  assert.equal(result.status, 1, result.report);
+  assert.match(result.report, /Broken by upgrade:.*order.*operation/i);
+});
+
+test("allows a webhooks-only OpenAPI document and reports removed client operations", async (t) => {
+  const current = contract({ "/orders": post() });
+  const proposed = {
+    openapi: current.openapi,
+    info,
+    webhooks: { order: post() },
+  };
+  const result = await run(t, current, proposed, { order: fixture("/orders") });
+  assert.equal(result.status, 1, result.report);
+  assert.match(result.report, /Broken by upgrade:.*order.*operation/i);
+});
+
+test("rejects malformed components even when webhooks is a valid object", async (t) => {
+  const current = contract({ "/orders": post() });
+  const proposed = {
+    openapi: current.openapi,
+    info,
+    components: null,
+    webhooks: {},
+  };
+  const result = await run(t, current, proposed, { order: fixture("/orders") });
+  assert.equal(result.status, 2, result.report);
+  assert.match(
+    result.report,
+    /Check incomplete:.*components must be an object/,
+  );
+  assert.doesNotMatch(result.report, /Broken by upgrade/);
+});
+
+test("rejects malformed webhooks even when components is a valid object", async (t) => {
+  const current = contract({ "/orders": post() });
+  const proposed = {
+    openapi: current.openapi,
+    info,
+    components: {},
+    webhooks: [],
+  };
+  const result = await run(t, current, proposed, { order: fixture("/orders") });
+  assert.equal(result.status, 2, result.report);
+  assert.match(result.report, /Check incomplete:.*webhooks must be an object/);
+  assert.doesNotMatch(result.report, /Broken by upgrade/);
+});
+
 test("checks body presence before using an unsupported body schema", async (t) => {
   const current = contract({ "/orders": post(), "/drafts": post() });
   const unsupported = { not: { const: "bad" } };

@@ -114,15 +114,30 @@ export async function readContract(
   file: string,
   compile: CompileSchema,
 ): Promise<Contract> {
-  const document = asRecord(
-    parse(await readFile(file, "utf8")) as unknown,
-    file,
-  );
+  const parsed: unknown = parse(await readFile(file, "utf8"));
+  const document = asRecord(parsed, file);
   if (
     typeof document.openapi !== "string" ||
     !/^3\.1\.\d+$/u.test(document.openapi)
   ) {
     throw new Error(file + " must declare an OpenAPI 3.1 version");
+  }
+  const info = asRecord(document.info, file + " info");
+  if (typeof info.title !== "string" || typeof info.version !== "string") {
+    throw new Error(file + " info.title and info.version must be strings");
+  }
+  const sections = ["paths", "components", "webhooks"].filter((section) =>
+    Object.hasOwn(document, section),
+  );
+  if (sections.length === 0) {
+    throw new Error(file + " must contain paths, components, or webhooks");
+  }
+  let paths: RecordValue = {};
+  for (const section of sections) {
+    const value = asRecord(document[section], file + " " + section);
+    if (section === "paths") {
+      paths = value;
+    }
   }
   if (
     Object.hasOwn(document, "jsonSchemaDialect") &&
@@ -133,9 +148,6 @@ export async function readContract(
   ) {
     throw new Error(file + " declares an unsupported schema dialect");
   }
-  const paths = Object.hasOwn(document, "paths")
-    ? asRecord(document.paths, file + " paths")
-    : {};
   const routes = new Map<string, Route>();
   const templates: Route[] = [];
   const operations = new Map<string, Operation>();
