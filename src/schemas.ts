@@ -19,6 +19,9 @@ const annotations = new Set([
   "title",
 ]);
 
+const compareJson = (a: unknown, b: unknown): number =>
+  compareText(JSON.stringify(a), JSON.stringify(b));
+
 // Normalization walks schema positions explicitly. A property key, enum member, or
 // const value may use the same spelling as an annotation without being one.
 function normalizeNode(
@@ -75,6 +78,21 @@ function normalizeNode(
             case "items":
             case "additionalProperties":
               return [key, normalizeNode(entry, document, ancestors)];
+            case "anyOf":
+              if (!Array.isArray(entry)) {
+                throw new Error("schema anyOf must be an array");
+              }
+              return [
+                key,
+                entry
+                  .map((branch) => normalizeNode(branch, document, ancestors))
+                  .sort(compareJson),
+              ];
+            case "pattern":
+              if (typeof entry !== "string") {
+                throw new Error("schema pattern must be a string");
+              }
+              return [key, entry];
             case "required":
             case "enum":
             case "type": {
@@ -82,9 +100,7 @@ function normalizeNode(
               return [
                 key,
                 Array.isArray(normalized)
-                  ? normalized.sort((a, b) =>
-                      compareText(JSON.stringify(a), JSON.stringify(b)),
-                    )
+                  ? normalized.sort(compareJson)
                   : normalized,
               ];
             }

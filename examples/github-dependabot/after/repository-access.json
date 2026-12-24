@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/orgs/demo-org/dependabot/secrets/EXAMPLE",
+  "body": {
+    "visibility": "selected",
+    "selected_repository_ids": [12345]
+  }
+}
