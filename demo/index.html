@@ -8,16 +8,16 @@
       name="description"
       content="Try API Upgrade Checker on an OpenAPI change and see which saved requests break."
     />
-    <title>API Upgrade Checker – Orders Demo</title>
+    <title>API Upgrade Checker – Interactive Demo</title>
     <link rel="stylesheet" href="./styles.css" />
     <script defer src="./app.js"></script>
   </head>
   <body>
     <main class="shell">
       <header class="intro">
-        <p class="eyebrow">Orders API demo</p>
+        <p class="eyebrow">Interactive demo</p>
         <h1>API Upgrade Checker</h1>
-        <p>See which saved requests break when the Orders API changes.</p>
+        <p>See which saved requests break when an API contract changes.</p>
       </header>
 
       <noscript
@@ -28,6 +28,41 @@
       <p class="error" id="demo-error" role="alert" hidden></p>
 
       <section id="workspace" aria-labelledby="impact-heading" hidden>
+        <section class="case-panel" aria-labelledby="case-heading">
+          <div class="toolbar">
+            <h2 id="case-heading">API example</h2>
+            <div class="segmented" role="group" aria-label="API example">
+              <button type="button" id="github" aria-pressed="true">
+                GitHub Dependabot
+              </button>
+              <button type="button" id="orders" aria-pressed="false">
+                Orders API
+              </button>
+            </div>
+          </div>
+          <div id="github-case">
+            <p>
+              GitHub changed <code>selected_repository_ids</code> for Dependabot
+              organization secrets.
+            </p>
+            <ul class="versions">
+              <li><span>2022-11-28</span> Integer or string IDs</li>
+              <li><span>2026-03-10</span> Integer IDs</li>
+            </ul>
+            <p class="case-source">
+              <a
+                href="https://docs.github.com/en/rest/about-the-rest-api/breaking-changes#version-2026-03-10"
+                >GitHub breaking change</a
+              >
+              <span>Offline check with a synthetic request.</span>
+            </p>
+          </div>
+          <p id="orders-case" hidden>
+            The sample Orders API requires a currency and removes express
+            shipping.
+          </p>
+        </section>
+
         <div class="toolbar">
           <div>
             <h2 id="impact-heading">Upgrade impact</h2>
@@ -62,7 +97,7 @@
           </div>
         </dl>
 
-        <aside class="notice" aria-labelledby="coverage-heading">
+        <aside class="notice" id="coverage" aria-labelledby="coverage-heading">
           <h3 id="coverage-heading">Coverage gap</h3>
           <ul id="coverage-list"></ul>
         </aside>
@@ -90,18 +125,44 @@
             </div>
             <div class="evaluations" aria-live="polite">
               <div class="evaluation" id="current-result">
-                <h4>Current contract</h4>
+                <h4 id="current-label">Current contract</h4>
                 <strong class="evaluation-status"></strong>
                 <p class="evaluation-reason"></p>
               </div>
               <div class="evaluation" id="proposed-result">
-                <h4>Proposed contract</h4>
+                <h4 id="proposed-label">Proposed contract</h4>
                 <strong class="evaluation-status"></strong>
                 <p class="evaluation-reason"></p>
               </div>
             </div>
-            <h4 class="body-label">Request body</h4>
-            <pre id="fixture-body" tabindex="0" aria-label="Request body"></pre>
+            <form id="request-editor">
+              <label class="body-label" for="fixture-body"
+                >Request body (JSON)</label
+              >
+              <textarea
+                id="fixture-body"
+                rows="5"
+                spellcheck="false"
+                aria-describedby="editor-help editor-error"
+              ></textarea>
+              <p
+                id="editor-error"
+                class="error editor-error"
+                role="alert"
+                hidden
+              ></p>
+              <div class="editor-actions">
+                <span id="editor-help">Edits stay in your browser.</span>
+                <button
+                  class="button-secondary"
+                  id="reset-request"
+                  type="button"
+                >
+                  Reset
+                </button>
+                <button class="button-primary" type="submit">Recheck</button>
+              </div>
+            </form>
           </section>
         </div>
       </section>

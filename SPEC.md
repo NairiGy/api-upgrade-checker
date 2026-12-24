@@ -4,7 +4,7 @@
 
 The command compares a current and proposed OpenAPI 3.1 document against a directory of saved JSON request fixtures. Its scope is the behavior of the supported request contract for those examples. The report exposes changed operations without matching fixtures.
 
-The static browser demo runs the same checker on the bundled Orders examples. It lets reviewers switch between the original and repaired fixtures, inspect individual requests, and see the coverage gap in both scenarios.
+The static browser demo runs the same checker on a documented GitHub Dependabot API change and the bundled Orders examples. It opens the GitHub case with a synthetic request that uses a string repository ID. Reviewers can switch cases or scenarios, edit the selected fixture's JSON body, and recheck or reset that fixture. Valid JSON edits update the report using the shared checker. Invalid JSON displays an error while the prior report stays visible. Drafts and applied edits are scoped to their case, scenario, and fixture and stay in the browser.
 
 ```mermaid
 flowchart TD
@@ -25,7 +25,7 @@ flowchart TD
 
 ## Inputs and matching
 
-- Specs can be YAML or JSON. The checker supports local JSON Pointer references to schemas and request body definitions. The schema subset covers boolean schemas, `type`, `required`, `properties`, `enum`, `const`, `items`, and `additionalProperties`. Reference cycles, validation siblings on schema references, custom dialects, and unsupported schema keywords produce diagnostics when they prevent evaluation.
+- Specs can be YAML or JSON. The checker supports local JSON Pointer references to schemas and request body definitions. The schema subset covers boolean schemas, `type`, `required`, `properties`, `enum`, `const`, `items`, `additionalProperties`, `anyOf`, and `pattern`. Reference cycles, validation siblings on schema references, custom dialects, and unsupported schema keywords produce diagnostics when they prevent evaluation.
 - Require OpenAPI root metadata and at least one of `paths`, `components`, or `webhooks`. Each supplied section must be an object. An explicit empty paths map or a valid spec with only components or webhooks can represent a contract with no client paths. [OpenAPI 3.1.1 root definition](https://spec.openapis.org/oas/v3.1.1.html#openapi-object)
 - Saved requests are `.json` files directly inside the fixture directory. Each defines `method`, a concrete `path`, and optionally `body`. Paths and methods identify operations. Validation covers the `application/json` body. Paths are matched as written, with whole-segment templates such as `/orders/{id}`.
 - Each spec is matched independently. An exact route beats every template. If exact matching fails and several templates match, report ambiguity. Resolve the HTTP method after choosing a route. A missing operation fails that contract.

@@ -13,7 +13,7 @@ const project = dirname(
   fileURLToPath(new URL("../package.json", import.meta.url)),
 );
 const demo = join(project, "demo");
-const example = join(project, "examples", "orders");
+const examples = join(project, "examples");
 const output = join(project, "dist", "web-demo");
 const chosenFiles = new Set([
   "index.html",
@@ -22,8 +22,7 @@ const chosenFiles = new Set([
   "third-party-notices.txt",
 ]);
 
-async function readScenario(name) {
-  const directory = join(example, name);
+async function readScenario(directory) {
   const names = (await readdir(directory))
     .filter((file) => file.endsWith(".json"))
     .sort();
@@ -50,6 +49,10 @@ async function dependencyNotices(metafile) {
   }
   const notices = [
     "Third-party licenses for the API Upgrade Checker browser demo.",
+    "GitHub REST API description, excerpts from commit 969698b2f8d0d511d3ed208a3868d0772d4f5df6",
+    (
+      await readFile(join(examples, "github-dependabot", "LICENSE"), "utf8")
+    ).trim(),
   ];
   for (const directory of [...packages].sort()) {
     const { name, version } = JSON.parse(
@@ -74,17 +77,29 @@ if (stray.length)
     "Unexpected files in the static demo output: " + stray.join(", "),
   );
 
-const orders = {
-  current: {
-    label: "current.yaml",
-    source: await readFile(join(example, "current.yaml"), "utf8"),
-  },
-  proposed: {
-    label: "proposed.yaml",
-    source: await readFile(join(example, "proposed.yaml"), "utf8"),
-  },
-  before: await readScenario("before"),
-  after: await readScenario("after"),
+async function readExample(caseName, current, proposed) {
+  const directory = join(examples, caseName);
+  return {
+    current: {
+      label: current,
+      source: await readFile(join(directory, current), "utf8"),
+    },
+    proposed: {
+      label: proposed,
+      source: await readFile(join(directory, proposed), "utf8"),
+    },
+    before: await readScenario(join(directory, "before")),
+    after: await readScenario(join(directory, "after")),
+  };
+}
+
+const demoCases = {
+  github: await readExample(
+    "github-dependabot",
+    "2022-11-28.json",
+    "2026-03-10.json",
+  ),
+  orders: await readExample("orders", "current.yaml", "proposed.yaml"),
 };
 const { metafile } = await build({
   absWorkingDir: project,
@@ -98,7 +113,7 @@ const { metafile } = await build({
   target: "es2022",
   legalComments: "eof",
   metafile: true,
-  define: { ORDERS_DEMO: JSON.stringify(orders) },
+  define: { DEMO_CASES: JSON.stringify(demoCases) },
 });
 await Promise.all([
   copyFile(join(demo, "index.html"), join(output, "index.html")),

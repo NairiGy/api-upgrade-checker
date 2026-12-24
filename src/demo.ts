@@ -1,21 +1,42 @@
 /// <reference lib="dom" />
 import { createCheck, createContractLoader } from "./analyze.js";
 import type { Finding, Outcome } from "./analyze.js";
-import type { Evaluation } from "./contract.js";
+import type { Contract, Evaluation } from "./contract.js";
 import { asRecord, errorMessage } from "./values.js";
+import type { RecordValue } from "./values.js";
 
 type ScenarioName = "before" | "after";
+type CaseName = "github" | "orders";
 interface ExampleRequest {
   name: string;
   source: string;
 }
-
-declare const ORDERS_DEMO: {
+interface Example {
   current: { label: string; source: string };
   proposed: { label: string; source: string };
   before: ExampleRequest[];
   after: ExampleRequest[];
-};
+}
+interface RequestEditor {
+  originalSource: string;
+  originalBody: string;
+  fixture: RecordValue;
+  appliedSource: string;
+  draft: string;
+  error: string | undefined;
+}
+interface ScenarioState {
+  selected: string | undefined;
+  requests: Map<string, RequestEditor>;
+}
+interface CaseState {
+  current: Contract;
+  proposed: Contract;
+  scenario: ScenarioName;
+  scenarios: Record<ScenarioName, ScenarioState>;
+}
+
+declare const DEMO_CASES: Record<CaseName, Example>;
 
 function element(id: string): HTMLElement {
   const node = document.getElementById(id);
@@ -50,56 +71,106 @@ function showEvaluation(id: string, evaluation: Evaluation | undefined) {
       : (evaluation?.reason ?? "Request could not be evaluated.");
 }
 
-function showFixture(finding: Finding, requests: ExampleRequest[]) {
-  element("fixture-name").textContent = finding.name;
-  element("fixture-endpoint").textContent = finding.endpoint;
-  const badge = element("fixture-outcome");
-  badge.textContent = finding.outcome;
-  badge.dataset.tone = statusTone[finding.outcome];
-  showEvaluation("current-result", finding.current);
-  showEvaluation("proposed-result", finding.proposed);
-
-  const request = requests.find(({ name }) => name === finding.name);
-  const parsed: unknown =
-    request === undefined ? {} : JSON.parse(request.source);
-  const fixture = asRecord(parsed, finding.name);
-  element("fixture-body").textContent = Object.hasOwn(fixture, "body")
-    ? JSON.stringify(fixture.body, null, 2)
-    : "(no request body)";
-
-  element("request-list")
-    .querySelectorAll<HTMLButtonElement>("button")
-    .forEach((button) => {
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.fixture === finding.name),
-      );
+function prepareScenario(examples: ExampleRequest[]): ScenarioState {
+  const requests = new Map<string, RequestEditor>();
+  for (const { name, source } of examples) {
+    const parsed: unknown = JSON.parse(source);
+    const fixture = asRecord(parsed, name);
+    const body = Object.hasOwn(fixture, "body")
+      ? JSON.stringify(fixture.body, null, 2)
+      : "";
+    requests.set(name, {
+      originalSource: source,
+      originalBody: body,
+      fixture,
+      appliedSource: source,
+      draft: body,
+      error: undefined,
     });
+  }
+  return { selected: undefined, requests };
+}
+
+function prepareCase(example: Example): CaseState {
+  const load = createContractLoader();
+  return {
+    current: load(example.current),
+    proposed: load(example.proposed),
+    scenario: "before",
+    scenarios: {
+      before: prepareScenario(example.before),
+      after: prepareScenario(example.after),
+    },
+  };
 }
 
 function initialize() {
-  const load = createContractLoader();
-  const current = load(ORDERS_DEMO.current);
-  const proposed = load(ORDERS_DEMO.proposed);
+  const editorElement = element("fixture-body");
+  if (!(editorElement instanceof HTMLTextAreaElement))
+    throw new Error("Missing request editor");
+  const editor = editorElement;
+  const cases = {
+    github: prepareCase(DEMO_CASES.github),
+    orders: prepareCase(DEMO_CASES.orders),
+  };
+  let active: CaseName = "github";
 
-  function createReport(scenario: ScenarioName) {
-    const check = createCheck(current, proposed);
-    for (const { name, source } of ORDERS_DEMO[scenario])
-      check.addFixture(name, source);
-    return check.report();
+  function selectedRequest(): RequestEditor | undefined {
+    const { scenario, scenarios } = cases[active];
+    const state = scenarios[scenario];
+    return state.selected === undefined
+      ? undefined
+      : state.requests.get(state.selected);
   }
 
-  const reports = {
-    before: createReport("before"),
-    after: createReport("after"),
-  };
-  let selected = "";
+  function showEditorError(error: string | undefined) {
+    const diagnostic = element("editor-error");
+    diagnostic.textContent = error ?? "";
+    diagnostic.hidden = error === undefined;
+    editor.setAttribute("aria-invalid", String(error !== undefined));
+  }
 
-  function render(scenario: ScenarioName) {
-    const report = reports[scenario];
+  function showFixture(finding: Finding, state: ScenarioState) {
+    state.selected = finding.name;
+    element("fixture-name").textContent = finding.name;
+    element("fixture-endpoint").textContent = finding.endpoint;
+    const badge = element("fixture-outcome");
+    badge.textContent = finding.outcome;
+    badge.dataset.tone = statusTone[finding.outcome];
+    showEvaluation("current-result", finding.current);
+    showEvaluation("proposed-result", finding.proposed);
+
+    const request = state.requests.get(finding.name);
+    editor.value = request?.draft ?? "";
+    showEditorError(request?.error);
+    element("request-list")
+      .querySelectorAll<HTMLButtonElement>("button")
+      .forEach((button) => {
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.fixture === finding.name),
+        );
+      });
+  }
+
+  function render() {
+    const { current, proposed, scenario, scenarios } = cases[active];
+    const state = scenarios[scenario];
+    const checker = createCheck(current, proposed);
+    for (const [name, request] of state.requests)
+      checker.addFixture(name, request.appliedSource);
+    const report = checker.report();
     const coverage = report.coverage.filter(
       ({ change }) => change !== "unsupported",
     );
+    element("github").setAttribute("aria-pressed", String(active === "github"));
+    element("orders").setAttribute("aria-pressed", String(active === "orders"));
+    element("github-case").hidden = active !== "github";
+    element("orders-case").hidden = active !== "orders";
+    element("current-label").textContent =
+      active === "github" ? "2022-11-28 contract" : "Current contract";
+    element("proposed-label").textContent =
+      active === "github" ? "2026-03-10 contract" : "Proposed contract";
     element("before").setAttribute(
       "aria-pressed",
       String(scenario === "before"),
@@ -109,11 +180,16 @@ function initialize() {
     const failures = report.regressions;
     const runStatus = element("run-status");
     runStatus.textContent =
-      failures === 0 ? "No new regressions" : failures + " regressions found";
+      failures === 0
+        ? "No new regressions"
+        : failures === 1
+          ? "1 regression found"
+          : failures + " regressions found";
     runStatus.dataset.tone = failures === 0 ? "positive" : "negative";
     element("regression-count").textContent = String(failures);
     element("fixture-count").textContent = String(report.findings.length);
     element("coverage-count").textContent = String(coverage.length);
+    element("coverage").hidden = coverage.length === 0;
     element("coverage-list").replaceChildren(
       ...coverage.map(({ endpoint, change }) => {
         const warning = document.createElement("li");
@@ -124,8 +200,7 @@ function initialize() {
       }),
     );
 
-    const list = element("request-list");
-    list.replaceChildren(
+    element("request-list").replaceChildren(
       ...report.findings.map((finding) => {
         const item = document.createElement("li");
         const button = document.createElement("button");
@@ -140,27 +215,67 @@ function initialize() {
         status.dataset.tone = statusTone[finding.outcome];
         status.textContent = finding.outcome;
         button.append(label, status);
-        button.addEventListener("click", () => select(finding));
+        button.addEventListener("click", () => showFixture(finding, state));
         item.append(button);
         return item;
       }),
     );
 
-    function select(finding: Finding) {
-      selected = finding.name;
-      showFixture(finding, ORDERS_DEMO[scenario]);
-    }
-
     const initial =
-      report.findings.find(({ name }) => name === selected) ??
+      report.findings.find(({ name }) => name === state.selected) ??
       report.findings.find(({ outcome }) => outcome === "Broken by upgrade") ??
       report.findings[0];
-    if (initial !== undefined) select(initial);
+    if (initial !== undefined) showFixture(initial, state);
   }
 
-  element("before").addEventListener("click", () => render("before"));
-  element("after").addEventListener("click", () => render("after"));
-  render("before");
+  for (const name of ["github", "orders"] as const) {
+    element(name).addEventListener("click", () => {
+      active = name;
+      render();
+    });
+  }
+  for (const name of ["before", "after"] as const) {
+    element(name).addEventListener("click", () => {
+      cases[active].scenario = name;
+      render();
+    });
+  }
+
+  editor.addEventListener("input", () => {
+    const request = selectedRequest();
+    if (request === undefined) return;
+    request.draft = editor.value;
+    request.error = undefined;
+    showEditorError(undefined);
+  });
+  element("request-editor").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const request = selectedRequest();
+    if (request === undefined) return;
+
+    let body: unknown;
+    try {
+      body = JSON.parse(request.draft);
+    } catch {
+      request.error = "Invalid JSON. Fix the request body and recheck.";
+      showEditorError(request.error);
+      editor.focus();
+      return;
+    }
+    request.appliedSource = JSON.stringify({ ...request.fixture, body });
+    request.error = undefined;
+    render();
+  });
+  element("reset-request").addEventListener("click", () => {
+    const request = selectedRequest();
+    if (request === undefined) return;
+    request.draft = request.originalBody;
+    request.appliedSource = request.originalSource;
+    request.error = undefined;
+    render();
+  });
+
+  render();
   element("workspace").hidden = false;
 }
 

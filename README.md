@@ -4,7 +4,7 @@
 
 Find saved client requests that pass your current OpenAPI contract and fail a proposed upgrade. Each finding names the endpoint, fixture, and validation reason.
 
-**[Try the browser demo](https://nairigy.github.io/api-upgrade-checker/)** to inspect an Orders API upgrade, then switch to repaired requests and compare the results. It runs the same checker as the CLI using bundled sample contracts and fixtures.
+**[Try the browser demo](https://nairigy.github.io/api-upgrade-checker/)** to reproduce GitHub’s real Dependabot API change with a synthetic request. Change `"12345"` to `12345` in the request body and select **Recheck**. **Reset** restores the selected example. The demo also includes the sample Orders API and runs the same checker as the CLI. Edits stay in the browser. [GitHub example sources and license](examples/github-dependabot/SOURCES.md)
 
 ## Try it in a minute
 
