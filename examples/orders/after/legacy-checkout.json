@@ -1,0 +1,5 @@
+{
+  "method": "POST",
+  "path": "/orders",
+  "body": { "quantity": 2, "currency": "USD", "shippingMethod": "standard" }
+}
