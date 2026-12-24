@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   verify:
@@ -19,3 +20,21 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Orders demo before updating client requests
+        shell: bash
+        run: |
+          status=0
+          npm run demo:before || status=$?
+          if [[ "$status" -ne 1 ]]; then
+            echo "Expected the before demo to exit 1, got $status" >&2
+            exit 1
+          fi
+      - name: Orders demo after updating client requests
+        shell: bash
+        run: |
+          status=0
+          npm run demo:after || status=$?
+          if [[ "$status" -ne 0 ]]; then
+            echo "Expected the after demo to exit 0, got $status" >&2
+            exit 1
+          fi

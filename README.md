@@ -4,6 +4,12 @@ Find saved client requests that pass your current OpenAPI contract and fail a pr
 
 ## Try it in a minute
 
+### On GitHub
+
+Open the repository’s **Actions** tab, choose **Check**, and open the **verify** job in a workflow run. Expand the two **Orders demo** steps to see the reports before and after the client requests are updated. The workflow runs on pull requests and pushes to `main`. Use **Run workflow** to start it manually.
+
+### Locally
+
 Use Node 22 or newer and npm.
 
 ```sh
