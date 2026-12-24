@@ -1,5 +1,7 @@
 # API Upgrade Checker
 
+[![Check](https://github.com/NairiGy/api-upgrade-checker/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/NairiGy/api-upgrade-checker/actions/workflows/check.yml)
+
 Find saved client requests that pass your current OpenAPI contract and fail a proposed upgrade. Each finding names the endpoint, fixture, and validation reason.
 
 ## Try it in a minute
