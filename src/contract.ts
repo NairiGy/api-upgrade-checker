@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import type { ValidateFunction } from "ajv";
 import { parse } from "yaml";
 import { describeValidationError } from "./schemas.js";
@@ -110,11 +109,12 @@ function selectBody(
   }
 }
 
-export async function readContract(
+export function parseContract(
+  source: string,
   file: string,
   compile: CompileSchema,
-): Promise<Contract> {
-  const parsed: unknown = parse(await readFile(file, "utf8"));
+): Contract {
+  const parsed: unknown = parse(source);
   const document = asRecord(parsed, file);
   if (
     typeof document.openapi !== "string" ||
